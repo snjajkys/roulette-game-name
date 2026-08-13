@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>룰렛게임</title>
+    <link rel="preload" href="https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_four@1.2/JalnanOTF00.woff" as="font" type="font/woff" crossorigin />
+    <style>
+      @font-face {
+        font-family: "Jalnan";
+        src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_four@1.2/JalnanOTF00.woff") format("woff");
+        font-weight: normal;
+        font-style: normal;
+        font-display: swap;
+      }
+      :root {
+        --bg: #f3f7ff;
+        --panel: #ffffff;
+        --text: #2a3550;
+        --muted: rgba(42, 53, 80, 0.65);
+        --accent: #5b8cff;
+        --accent2: #6ee7b7;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background:
+          radial-gradient(circle at top left, rgba(126, 164, 255, 0.22), transparent 28%),
+          radial-gradient(circle at bottom right, rgba(169, 196, 255, 0.22), transparent 30%),
+          linear-gradient(135deg, #f4f7ff 0%, #eef4ff 30%, #edf8f7 100%);
+        color: var(--text);
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans KR", Arial, sans-serif;
+      }
+      .app {
+        width: min(520px, 92vw);
+        text-align: center;
+      }
+      .title {
+        margin-bottom: 14px;
+        font-family: "Jalnan", sans-serif;
+        font-size: clamp(36px, 9vw, 48px);
+        font-weight: normal;
+        letter-spacing: 0.02em;
+        line-height: 1.1;
+        color: #2a3550;
+        text-shadow: 0 6px 18px rgba(255, 107, 157, 0.22);
+      }
+      .title span {
+        background: linear-gradient(120deg, #ff6b9d, #ff9f43, #5b8cff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .canvasWrap {
+        background: #ffffff;
+        border: 2px solid #111111;
+        border-radius: 16px;
+        padding: 16px 14px 10px;
+        box-shadow:
+          0 20px 45px rgba(0, 0, 0, 0.14),
+          0 0 0 4px rgba(255, 255, 255, 0.9);
+      }
+      canvas {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+        display: block;
+      }
+      .row {
+        margin-top: 12px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .row.controls {
+        margin-top: 14px;
+      }
+      .countBox {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: #ffffff;
+        border: 1px solid rgba(91, 140, 255, 0.14);
+        box-shadow: 0 8px 20px rgba(91, 140, 255, 0.08);
+      }
+      .countBox label {
+        font-size: 13px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .countBox input {
+        width: 82px;
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 1px solid rgba(91, 140, 255, 0.22);
+        background: #f8fbff;
+        color: var(--text);
+        font-weight: 700;
+        outline: none;
+      }
+      .countBox input:focus {
+        border-color: rgba(91, 140, 255, 0.9);
+        box-shadow: 0 0 0 3px rgba(91, 140, 255, 0.15);
+      }
+      .namePanel {
+        margin-top: 14px;
+        padding: 14px 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.86);
+        border: 1px solid rgba(91, 140, 255, 0.14);
+        box-shadow: 0 8px 20px rgba(91, 140, 255, 0.08);
+      }
+      .namePanel h3 {
+        margin: 0 0 10px;
+        text-align: left;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .nameFields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(140px, 1fr));
+        gap: 8px;
+      }
+      .nameField {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: #f8fbff;
+        border: 1px solid rgba(91, 140, 255, 0.16);
+        border-radius: 10px;
+        padding: 7px 8px;
+      }
+      .nameField span {
+        width: 20px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--muted);
+        text-align: center;
+      }
+      .nameField input {
+        flex: 1;
+        border: none;
+        background: transparent;
+        color: var(--text);
+        font-size: 14px;
+        outline: none;
+      }
+      .nameField input::placeholder {
+        color: rgba(42, 53, 80, 0.4);
+      }
+      button {
+        border: 0;
+        padding: 12px 18px;
+        border-radius: 12px;
+        background: linear-gradient(180deg, #6d9bff, #5b8cff);
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: 0 10px 24px rgba(91, 140, 255, 0.28);
+        transition: transform 120ms ease, filter 120ms ease;
+      }
+      button:disabled {
+        cursor: not-allowed;
+        filter: grayscale(0.3) brightness(0.9);
+        box-shadow: none;
+      }
+      button:active { transform: translateY(1px); }
+      .result {
+        flex: 1 1 auto;
+        min-width: 200px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: #ffffff;
+        border: 1px solid rgba(91, 140, 255, 0.14);
+        box-shadow: 0 8px 20px rgba(91, 140, 255, 0.08);
+      }
+      .result .label {
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      .result .num {
+        font-family: "Jalnan", sans-serif;
+        font-size: 34px;
+        line-height: 1.2;
+        font-weight: normal;
+        letter-spacing: -0.02em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <div class="title"><span>룰렛 돌리기</span></div>
+      <div class="canvasWrap">
+        <canvas id="wheel" width="520" height="520" aria-label="룰렛 휠"></canvas>
+      </div>
+
+      <div class="row controls">
+        <div class="countBox">
+          <label for="countInput">칸 개수</label>
+          <input id="countInput" type="number" min="2" max="60" value="12" />
+          <button id="applyCountBtn" type="button">적용</button>
+        </div>
+        <div class="countBox">
+          <label for="winCountInput">당첨 개수</label>
+          <input id="winCountInput" type="number" min="1" max="10" value="1" />
+        </div>
+      </div>
+
+      <div class="namePanel">
+        <h3>참가자 이름 등록</h3>
+        <div id="nameFields" class="nameFields"></div>
+      </div>
+
+      <div class="row">
+        <button id="startBtn" type="button">Start</button>
+        <div class="result" aria-live="polite">
+          <div class="label">당첨 이름</div>
+          <div class="num" id="resultNum">-</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const canvas = document.getElementById("wheel");
+        const ctx = canvas.getContext("2d");
+        const startBtn = document.getElementById("startBtn");
+        const applyCountBtn = document.getElementById("applyCountBtn");
+        const countInput = document.getElementById("countInput");
+        const winCountInput = document.getElementById("winCountInput");
+        const nameFields = document.getElementById("nameFields");
+        const resultNum = document.getElementById("resultNum");
+
+        let count = 12;
+        let numbers = [];
+        let seg = (Math.PI * 2) / count;
+        let hasLayout = false;
+        const wheelFontFamily = "Jalnan";
+
+        const dpr = Math.max(1, window.devicePixelRatio || 1);
+        function resizeForDPR() {
+          const cssSize = Math.min(canvas.clientWidth, canvas.clientHeight) || 520;
+          canvas.width = Math.round(cssSize * dpr);
+          canvas.height = Math.round(cssSize * dpr);
+        }
+        resizeForDPR();
+
+        let isAnimating = false;
+        let rotationRad = 0;
+        let rafId = null;
+        let winningNumbers = [];
+        let spinsRemaining = 0;
+
+        function defaultName(index) {
+          return `이름 ${index + 1}`;
+        }
+
+        function truncateLabel(value) {
+          const text = String(value || "").trim();
+          if (!text) return "이름";
+          if (text.length <= 8) return text;
+          return `${text.slice(0, 7)}…`;
+        }
+
+        function collectNames() {
+          const inputs = [...nameFields.querySelectorAll(".nameInput")];
+          return Array.from({ length: count }, (_, index) => {
+            const typed = inputs[index]?.value.trim() || "";
+            return typed || defaultName(index);
+          });
+        }
+
+        function renderNameInputs(nextCount) {
+          const safeCount = Math.max(2, Math.min(60, Number(nextCount) || 12));
+          const prevValues = Array.from({ length: safeCount }, (_, index) => {
+            const input = nameFields.querySelectorAll(".nameInput")[index];
+            return input ? input.value.trim() : "";
+          });
+
+          nameFields.innerHTML = "";
+
+          for (let i = 0; i < safeCount; i++) {
+            const row = document.createElement("div");
+            row.className = "nameField";
+
+            const indexNode = document.createElement("span");
+            indexNode.textContent = `${i + 1}`;
+
+            const input = document.createElement("input");
+            input.type = "text";
+            input.className = "nameInput";
+            input.placeholder = defaultName(i);
+            input.maxLength = 12;
+            input.value = prevValues[i] || "";
+            input.addEventListener("input", () => {
+              if (!isAnimating) {
+                const currentNames = collectNames();
+                numbers = currentNames;
+                drawWheel(rotationRad);
+              }
+            });
+
+            row.appendChild(indexNode);
+            row.appendChild(input);
+            nameFields.appendChild(row);
+          }
+        }
+
+        async function ensureWheelFont(sizePx) {
+          try {
+            await document.fonts.load(`${sizePx}px ${wheelFontFamily}`);
+          } catch (_) {}
+        }
+
+        function shuffle(arr) {
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+          }
+          return arr;
+        }
+
+        function rebuildWheel(nextCount) {
+          const safeCount = Math.max(2, Math.min(60, Number(nextCount) || 12));
+          count = safeCount;
+          renderNameInputs(safeCount);
+          numbers = shuffle(collectNames());
+          seg = (Math.PI * 2) / count;
+          hasLayout = true;
+          rotationRad = 0;
+          resultNum.textContent = "-";
+          startBtn.disabled = false;
+          const fontPx = Math.max(14, Math.min(36, Math.round((canvas.width || 520) * (0.62 / Math.max(6, count)))));
+          ensureWheelFont(fontPx).then(() => drawWheel(rotationRad));
+        }
+
+        function spinEase(t) {
+          return 1 - Math.pow(1 - t, 5);
+        }
+
+        function drawWheel(rotation) {
+          const w = canvas.width;
+          const h = canvas.height;
+          ctx.clearRect(0, 0, w, h);
+
+          const cx = w / 2;
+          const cy = h / 2;
+          const wheelR = Math.min(w, h) * 0.42;
+          const textR = wheelR * 0.66;
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          const shadowGrad = ctx.createRadialGradient(0, wheelR * 0.7, wheelR * 0.1, 0, wheelR * 0.7, wheelR * 1.4);
+          shadowGrad.addColorStop(0, "rgba(134, 116, 255, 0.18)");
+          shadowGrad.addColorStop(1, "rgba(134, 116, 255, 0)");
+          ctx.beginPath();
+          ctx.ellipse(0, wheelR * 0.9, wheelR * 0.85, wheelR * 0.45, 0, 0, Math.PI * 2);
+          ctx.fillStyle = shadowGrad;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, wheelR * 1.08, 0, Math.PI * 2);
+          const rimGrad = ctx.createLinearGradient(0, -wheelR * 1.1, 0, wheelR * 1.1);
+          rimGrad.addColorStop(0, "rgba(255,255,255,0.96)");
+          rimGrad.addColorStop(0.38, "rgba(218,225,255,0.95)");
+          rimGrad.addColorStop(0.62, "rgba(180,170,255,0.85)");
+          rimGrad.addColorStop(1, "rgba(123,136,255,0.9)");
+          ctx.fillStyle = rimGrad;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(0, 0, wheelR * 1.08, 0, Math.PI * 2);
+          ctx.strokeStyle = "#111111";
+          ctx.lineWidth = Math.max(4, w * 0.012);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rotation);
+
+          const grad = ctx.createRadialGradient(0, -wheelR * 0.4, wheelR * 0.1, 0, 0, wheelR);
+          grad.addColorStop(0, "rgba(255,255,255,0.97)");
+          grad.addColorStop(0.28, "rgba(224, 228, 255, 0.96)");
+          grad.addColorStop(0.7, "rgba(177, 196, 255, 0.9)");
+          grad.addColorStop(1, "rgba(129, 144, 255, 0.92)");
+          ctx.beginPath();
+          ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(0, 0, wheelR, 0, Math.PI * 2);
+          ctx.strokeStyle = "#111111";
+          ctx.lineWidth = Math.max(5, w * 0.014);
+          ctx.stroke();
+
+          if (hasLayout) {
+            for (let i = 0; i < numbers.length; i++) {
+              const a0 = i * seg;
+              const a1 = (i + 1) * seg;
+              const on = i % 2 === 0;
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.arc(0, 0, wheelR, a0, a1);
+              ctx.closePath();
+              ctx.fillStyle = on ? "rgba(204, 214, 255, 0.95)" : "rgba(219, 235, 255, 0.98)";
+              ctx.fill();
+              ctx.strokeStyle = "rgba(17, 17, 17, 0.35)";
+              ctx.lineWidth = Math.max(1.5, w * 0.0035);
+              ctx.stroke();
+            }
+
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            const fontPx = Math.max(14, Math.min(36, Math.round(w * (0.62 / Math.max(6, count)))));
+            ctx.font = `${fontPx}px ${wheelFontFamily}, sans-serif`;
+
+            for (let i = 0; i < numbers.length; i++) {
+              const theta = (i + 0.5) * seg;
+              const x = Math.cos(theta) * textR;
+              const y = Math.sin(theta) * textR;
+              const isEven = i % 2 === 0;
+              ctx.save();
+              ctx.translate(x, y);
+              ctx.rotate(-rotation);
+              ctx.fillStyle = isEven ? "#3d4e9c" : "#5c6fc4";
+              ctx.shadowColor = "rgba(109, 118, 255, 0.2)";
+              ctx.shadowBlur = 4;
+              ctx.fillText(truncateLabel(numbers[i]), 0, 0);
+              ctx.shadowBlur = 0;
+              ctx.restore();
+            }
+          }
+
+          ctx.beginPath();
+          ctx.arc(0, 0, wheelR * 0.22, 0, Math.PI * 2);
+          const centerGradOuter = ctx.createRadialGradient(0, -wheelR * 0.10, wheelR * 0.05, 0, 0, wheelR * 0.22);
+          centerGradOuter.addColorStop(0, "rgba(255,255,255,1)");
+          centerGradOuter.addColorStop(0.48, "rgba(226,236,255,0.97)");
+          centerGradOuter.addColorStop(1, "rgba(147,159,255,0.9)");
+          ctx.fillStyle = centerGradOuter;
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(0, 0, wheelR * 0.18, 0, Math.PI * 2);
+          const centerGradInner = ctx.createRadialGradient(0, -wheelR * 0.12, wheelR * 0.02, 0, 0, wheelR * 0.18);
+          centerGradInner.addColorStop(0, "rgba(255,255,255,1)");
+          centerGradInner.addColorStop(0.42, "rgba(239,244,255,0.97)");
+          centerGradInner.addColorStop(1, "rgba(192,201,255,0.88)");
+          ctx.fillStyle = centerGradInner;
+          ctx.fill();
+
+          ctx.restore();
+
+          const pointerOuterR = wheelR * 1.16;
+          const pointerInnerR = wheelR * 1.0;
+          const pointerHalfW = w * 0.018;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.beginPath();
+          ctx.moveTo(-pointerHalfW, -pointerOuterR);
+          ctx.lineTo(pointerHalfW, -pointerOuterR);
+          ctx.lineTo(0, -pointerInnerR);
+          ctx.closePath();
+          const pointerGrad = ctx.createLinearGradient(0, -pointerOuterR, 0, -pointerInnerR);
+          pointerGrad.addColorStop(0, "#7b6df8");
+          pointerGrad.addColorStop(0.5, "#6a8cff");
+          pointerGrad.addColorStop(1, "#4f74ff");
+          ctx.fillStyle = pointerGrad;
+          ctx.shadowColor = "rgba(108, 128, 255, 0.35)";
+          ctx.shadowBlur = 10;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.lineWidth = Math.max(1, w * 0.002);
+          ctx.strokeStyle = "rgba(107, 126, 255, 0.35)";
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function modPos(x, m) {
+          return ((x % m) + m) % m;
+        }
+
+        function getIndexAtPointer(rotation) {
+          const pointerAngle = -Math.PI / 2;
+          const localAngle = modPos(pointerAngle - rotation, Math.PI * 2);
+          let index = Math.round(localAngle / seg - 0.5);
+          index = ((index % count) + count) % count;
+          return index;
+        }
+
+        function getRotationForIndex(targetIndex) {
+          const targetCenter = (targetIndex + 0.5) * seg;
+          return -Math.PI / 2 - targetCenter;
+        }
+
+        function stopAtIndex(targetIndex, durationMs = 5800, onComplete, options = {}) {
+          if (isAnimating) return;
+
+          isAnimating = true;
+          startBtn.disabled = true;
+          applyCountBtn.disabled = true;
+          countInput.disabled = true;
+          winCountInput.disabled = true;
+
+          const start = rotationRad;
+          const currentMod = modPos(start, Math.PI * 2);
+          const targetMod = modPos(getRotationForIndex(targetIndex), Math.PI * 2);
+          const deltaMod = modPos(targetMod - currentMod, Math.PI * 2);
+
+          const minTurns = options.minTurns ?? 7;
+          const extraTurns = minTurns + Math.random() * 2;
+          const delta = extraTurns * Math.PI * 2 + deltaMod;
+          const finalRotation = start + delta;
+          const t0 = performance.now();
+
+          const tick = (now) => {
+            const elapsed = now - t0;
+            const p = Math.min(1, elapsed / durationMs);
+            const r = start + delta * spinEase(p);
+
+            rotationRad = r;
+            drawWheel(rotationRad);
+
+            if (p >= 1) {
+              isAnimating = false;
+              rotationRad = finalRotation;
+              drawWheel(rotationRad);
+              const actualIndex = getIndexAtPointer(rotationRad);
+              onComplete?.(numbers[actualIndex]);
+              rafId = null;
+              return;
+            }
+            rafId = requestAnimationFrame(tick);
+          };
+
+          rafId = requestAnimationFrame(tick);
+        }
+
+        window.addEventListener("resize", () => {
+          resizeForDPR();
+          drawWheel(rotationRad);
+        });
+
+        drawWheel(rotationRad);
+        startBtn.disabled = true;
+
+        startBtn.addEventListener("click", () => {
+          if (!hasLayout || isAnimating) return;
+
+          const safeWinCount = Math.max(1, Math.min(10, Number(winCountInput.value) || 1));
+          spinsRemaining = safeWinCount;
+          winningNumbers = [];
+          resultNum.textContent = "-";
+
+          const totalSpins = spinsRemaining;
+
+          const spinOnce = () => {
+            if (spinsRemaining <= 0) return;
+
+            const spinIndex = totalSpins - spinsRemaining;
+            const targetIndex = Math.floor(Math.random() * numbers.length);
+            const durationMs = spinIndex === 0 ? 5800 : 4800;
+
+            stopAtIndex(
+              targetIndex,
+              durationMs,
+              (targetNumber) => {
+                winningNumbers.push(targetNumber);
+                spinsRemaining -= 1;
+                resultNum.textContent = winningNumbers.join(" , ");
+
+                if (spinsRemaining > 0) {
+                  spinOnce();
+                  return;
+                }
+
+                startBtn.disabled = false;
+                applyCountBtn.disabled = false;
+                countInput.disabled = false;
+                winCountInput.disabled = false;
+              },
+              { minTurns: spinIndex === 0 ? 7 : 5 }
+            );
+          };
+
+          spinOnce();
+        });
+
+        function applyCount() {
+          if (isAnimating) return;
+          const next = Math.max(2, Math.min(60, Number(countInput.value) || 12));
+          countInput.value = String(next);
+          rebuildWheel(next);
+        }
+
+        applyCountBtn.addEventListener("click", applyCount);
+        countInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") applyCount();
+        });
+
+        rebuildWheel(count);
+      })();
+    </script>
+  </body>
+</html>
